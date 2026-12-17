@@ -3,9 +3,8 @@ import Platform
 
 @Test("Descriptor.flags & status")
 func descriptorOptions() throws {
-    let fd = try system { Platform.open("/dev/null", O_RDONLY) }
-    defer { _ = Platform.close(fd) }
-    let descriptor = try #require(Descriptor(rawValue: fd))
+    let descriptor = try Descriptor.open("/dev/null", flags: O_RDONLY)
+    defer { _ = Platform.close(descriptor.rawValue) }
 
     #expect(descriptor.flags & FD_CLOEXEC == 0)
     descriptor.flags |= FD_CLOEXEC
