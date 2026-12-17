@@ -16,6 +16,7 @@ let package = Package(
         .target(
             name: "Platform",
             swiftSettings: [
+                .enableExperimentalFeature("Lifetimes"),
                 .treatWarning("EmbeddedRestrictions", as: .error)
             ]),
         .testTarget(
