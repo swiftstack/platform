@@ -61,13 +61,20 @@ extension Signal {
     }
 
     public static func ingore(_ signal: Signal) {
-        Platform.signal(Int32(signal.rawValue), SIG_IGN)
+        // SIG_IGN is `(void (*)(int))1`; the macro is unavailable in
+        // Embedded Swift.
+        let handler: SignalHandler? = unsafeBitCast(
+            1,
+            to: SignalHandler?.self)
+        Platform.signal(Int32(signal.rawValue), handler)
     }
 
     public static func restore(_ signal: Signal) {
-        Platform.signal(Int32(signal.rawValue), SIG_DFL)
+        Platform.signal(Int32(signal.rawValue), nil)
     }
 }
+
+private typealias SignalHandler = @convention(c) (Int32) -> Void
 
 extension sigaction {
     init(_ action: @escaping Signal.Handler) {

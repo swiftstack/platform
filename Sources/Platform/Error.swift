@@ -1,11 +1,23 @@
 public struct SystemError: Error, Equatable {
     public let number: Int
 
-    public init(number: Int = .init(errno)) {
+    public init(number: Int = .init(currentErrno())) {
         self.number = number
     }
 }
 
 extension SystemError: CustomStringConvertible {
-    public var description: String { .init(cString: strerror(errno)) }
+    public var description: String {
+        .init(cString: strerror(Int32(number)))
+    }
+}
+
+@usableFromInline
+func currentErrno() -> Int32 {
+    // `errno` is a macro and is not imported in Embedded Swift.
+    #if os(Linux)
+    __errno_location().pointee
+    #else
+    __error().pointee
+    #endif
 }

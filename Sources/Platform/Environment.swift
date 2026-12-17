@@ -1,3 +1,7 @@
+#if !os(Linux)
+import Darwin.crt_externs
+#endif
+
 public let Environment = Environ()
 
 @dynamicMemberLookup
@@ -45,9 +49,11 @@ public struct Environ: Sendable {
     public var values: [String: String] {
         var values: [String: String] = [:]
 
-        var pointer = environ
+        guard var pointer = environment else {
+            return values
+        }
         while let next = pointer.pointee {
-            defer { pointer += 1 }
+            defer { pointer = pointer.advanced(by: 1) }
 
             guard let string = String(validatingCString: next),
                 var index = string.firstIndex(of: "=") else {
@@ -63,3 +69,14 @@ public struct Environ: Sendable {
         return values
     }
 }
+
+#if os(Linux)
+private var environment: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>? {
+    environ
+}
+#else
+private var environment: UnsafeMutablePointer<UnsafeMutablePointer<CChar>?>? {
+    // `environ` is a macro and is not imported in Embedded Swift.
+    _NSGetEnviron()?.pointee
+}
+#endif
