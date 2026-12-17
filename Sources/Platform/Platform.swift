@@ -11,7 +11,11 @@ public func open(
 ) throws -> Descriptor {
     let descriptor = try path.withCString { pointer in
         try system {
+            #if hasFeature(Embedded)
             descriptorOpen(pointer, flags, permissions)
+            #else
+            open(pointer, flags, permissions)
+            #endif
         }
     }
     guard let descriptor = Descriptor(rawValue: descriptor) else {
@@ -289,6 +293,7 @@ private func receive(
     }
 }
 
+#if hasFeature(Embedded)
 // `open` is variadic and cannot be called from Embedded Swift, so the
 // fixed-argument form is declared directly.
 @_silgen_name("open")
@@ -297,3 +302,4 @@ private func descriptorOpen(
     _ flags: Int32,
     _ permissions: mode_t
 ) -> Int32
+#endif
