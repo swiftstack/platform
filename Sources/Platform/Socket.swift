@@ -1,6 +1,6 @@
 extension Descriptor {
     public func send(
-        bytes: Span<UInt8>,
+        _ bytes: Span<UInt8>,
         flags: Int32 = 0
     ) throws -> Int {
         let (pointer, count) = bytes.withUnsafeBufferPointer { buffer in
@@ -12,7 +12,7 @@ extension Descriptor {
         guard let pointer, count > 0 else {
             return 0
         }
-        return try send(bytes: pointer, count: count, flags: flags)
+        return try send(pointer, count: count, flags: flags)
     }
 
     public func receive(
@@ -33,36 +33,36 @@ extension Descriptor {
     }
 
     public func send(
-        bytes: Span<UInt8>,
+        _ bytes: Span<UInt8>,
         to address: sockaddr_in,
         flags: Int32 = 0
     ) throws -> Int {
-        try sendAddress(
-            bytes: bytes,
+        try send(
+            bytes,
             to: address,
             length: socklen_t(MemoryLayout<sockaddr_in>.size),
             flags: flags)
     }
 
     public func send(
-        bytes: Span<UInt8>,
+        _ bytes: Span<UInt8>,
         to address: sockaddr_in6,
         flags: Int32 = 0
     ) throws -> Int {
-        try sendAddress(
-            bytes: bytes,
+        try send(
+            bytes,
             to: address,
             length: socklen_t(MemoryLayout<sockaddr_in6>.size),
             flags: flags)
     }
 
     public func send(
-        bytes: Span<UInt8>,
+        _ bytes: Span<UInt8>,
         to address: sockaddr_un,
         flags: Int32 = 0
     ) throws -> Int {
-        try sendAddress(
-            bytes: bytes,
+        try send(
+            bytes,
             to: address,
             length: socklen_t(MemoryLayout<sockaddr_un>.size),
             flags: flags)
@@ -84,8 +84,8 @@ extension Descriptor {
         }
     }
 
-    private func sendAddress<T>(
-        bytes: Span<UInt8>,
+    private func send<T>(
+        _ bytes: Span<UInt8>,
         to address: T,
         length: socklen_t,
         flags: Int32
@@ -93,7 +93,7 @@ extension Descriptor {
         var address = address
         return try withUnsafePointer(to: &address) { pointer in
             try send(
-                bytes: bytes,
+                bytes,
                 to: UnsafeRawPointer(pointer)
                     .assumingMemoryBound(to: sockaddr.self),
                 length: length,
@@ -102,7 +102,7 @@ extension Descriptor {
     }
 
     private func send(
-        bytes: Span<UInt8>,
+        _ bytes: Span<UInt8>,
         to address: UnsafePointer<sockaddr>,
         length: socklen_t,
         flags: Int32 = 0
@@ -117,7 +117,7 @@ extension Descriptor {
             return 0
         }
         return try send(
-            bytes: pointer,
+            pointer,
             count: count,
             to: address,
             length: length,
@@ -151,7 +151,7 @@ extension Descriptor {
     @inline(__always)
     @discardableResult
     private func send(
-        bytes: UnsafeRawPointer,
+        _ bytes: UnsafeRawPointer,
         count: Int,
         flags: Int32 = 0
     ) throws -> Int {
@@ -175,7 +175,7 @@ extension Descriptor {
     @inline(__always)
     @discardableResult
     private func send(
-        bytes: UnsafeRawPointer,
+        _ bytes: UnsafeRawPointer,
         count: Int,
         to address: UnsafePointer<sockaddr>,
         length: socklen_t,
