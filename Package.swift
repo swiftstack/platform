@@ -15,10 +15,16 @@ let package = Package(
     targets: [
         .target(
             name: "Platform",
+            dependencies: [
+                .target(name: "CEpoll", condition: .when(platforms: [.linux])),
+            ],
             swiftSettings: [
                 .enableExperimentalFeature("Lifetimes"),
                 .treatWarning("EmbeddedRestrictions", as: .error)
             ]),
+        .systemLibrary(
+            name: "CEpoll",
+            path: "./Headers/CEpoll"),
         .testTarget(
             name: "Tests",
             dependencies: [

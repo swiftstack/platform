@@ -1,5 +1,6 @@
 #if os(Linux)
     @_exported import Glibc
+    @_exported import CEpoll
 #else
     @_exported import Darwin.C
 #endif
