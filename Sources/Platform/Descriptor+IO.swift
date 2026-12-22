@@ -1,3 +1,44 @@
+
+// MARK: - Pipe
+
+@_spi(PlatformSystem)
+public struct Pipe: ~Copyable, Sendable {
+    public let read: Descriptor
+    public let write: Descriptor
+
+    init(read: consuming Descriptor, write: consuming Descriptor) {
+        self.read = read
+        self.write = write
+    }
+}
+
+@_spi(PlatformSystem)
+public func makePipe() throws -> Pipe {
+    var fds: (Int32, Int32) = (-1, -1)
+    try withUnsafeMutableBytes(of: &fds) { buffer in
+        guard let baseAddress = buffer.baseAddress else {
+            return
+        }
+        let pointer = baseAddress.assumingMemoryBound(to: Int32.self)
+        try system { pipe(pointer) }
+    }
+    guard let read = Descriptor(owning: fds.0) else {
+        _ = Platform.close(fds.1)
+        throw SystemError(number: Int(EINVAL))
+    }
+    guard let write = Descriptor(owning: fds.1) else {
+        do {
+            try read.close()
+        } catch {}
+        throw SystemError(number: Int(EINVAL))
+    }
+    read.flags |= FD_CLOEXEC
+    write.flags |= FD_CLOEXEC
+    read.status |= O_NONBLOCK
+    write.status |= O_NONBLOCK
+    return Pipe(read: read, write: write)
+}
+
 // MARK: - Socket
 
 public func openSocket(
