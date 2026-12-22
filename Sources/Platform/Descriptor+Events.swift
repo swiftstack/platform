@@ -59,55 +59,66 @@ public func makeKqueue() throws -> Descriptor {
 }
 
 @_spi(PlatformSystem)
-public func keventWait(
-    _ descriptor: borrowing Descriptor,
-    into events: inout MutableSpan<kevent>,
-    timeout: timespec?
-) -> Int32 {
-    return events.withUnsafeMutableBufferPointer { buffer in
-        guard let baseAddress = buffer.baseAddress else {
-            return 0
-        }
-        if var timeout {
-            return kevent(
-                descriptor.rawValue,
-                nil,
-                0,
-                baseAddress,
-                Int32(buffer.count),
-                &timeout)
-        }
-        return kevent(
-            descriptor.rawValue,
-            nil,
-            0,
-            baseAddress,
-            Int32(buffer.count),
-            nil)
-    }
-}
-
-@_spi(PlatformSystem)
-public func keventSubmit(
-    _ descriptor: borrowing Descriptor,
+public func keventChange(
     target: Descriptor.Handle,
     filter: Int16,
     flags: UInt16
-) -> Int32 {
-    var change = kevent(
+) -> kevent {
+    return kevent(
         ident: UInt(target.fd),
         filter: filter,
         flags: flags,
         fflags: 0,
         data: 0,
         udata: UnsafeMutableRawPointer(bitPattern: UInt(target.token)))
-    var timeout = timespec(tv_sec: 0, tv_nsec: 0)
-    return kevent(
-        descriptor.rawValue,
-        &change,
-        1,
-        nil,
-        0,
-        &timeout)
+}
+
+@_spi(PlatformSystem)
+public func keventWait(
+    _ descriptor: borrowing Descriptor,
+    changes: Span<kevent>,
+    into events: inout MutableSpan<kevent>,
+    timeout: timespec?
+) -> Int32 {
+    return changes.withUnsafeBufferPointer { changeBuffer in
+        events.withUnsafeMutableBufferPointer { eventBuffer in
+            guard let baseAddress = eventBuffer.baseAddress else {
+                return 0
+            }
+            if var timeout {
+                return kevent(
+                    descriptor.rawValue,
+                    changeBuffer.baseAddress,
+                    Int32(changeBuffer.count),
+                    baseAddress,
+                    Int32(eventBuffer.count),
+                    &timeout)
+            }
+            return kevent(
+                descriptor.rawValue,
+                changeBuffer.baseAddress,
+                Int32(changeBuffer.count),
+                baseAddress,
+                Int32(eventBuffer.count),
+                nil)
+        }
+    }
+}
+
+@_spi(PlatformSystem)
+public func keventSubmit(
+    _ descriptor: borrowing Descriptor,
+    changes: Span<kevent>
+) -> Int32 {
+    return changes.withUnsafeBufferPointer { changeBuffer in
+        var timeout = timespec(tv_sec: 0, tv_nsec: 0)
+        return kevent(
+            descriptor.rawValue,
+            changeBuffer.baseAddress,
+            Int32(changeBuffer.count),
+            nil,
+            0,
+            &timeout)
+    }
 }
 #endif
