@@ -21,3 +21,8 @@ func currentErrno() -> Int32 {
     __error().pointee
     #endif
 }
+
+@_spi(PlatformSystem)
+public func interrupted() -> Bool {
+    currentErrno() == EINTR
+}
