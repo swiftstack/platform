@@ -7,7 +7,7 @@ public struct Descriptor: ~Copyable, Sendable {
     }
 
     private static let nextID = Mutex<UInt64>(1)
-    private let state: Mutex<State>
+    private let state: LockedState<State>
 
     private static func makeID() -> UInt64 {
         nextID.withLock { next in
@@ -19,7 +19,7 @@ public struct Descriptor: ~Copyable, Sendable {
 
     /// Creates a closed descriptor.
     public init() {
-        state = Mutex(State(fd: -1, id: Descriptor.makeID()))
+        state = LockedState(State(fd: -1, id: Descriptor.makeID()))
     }
 
     /// Takes ownership of `fd`.
@@ -27,7 +27,7 @@ public struct Descriptor: ~Copyable, Sendable {
         guard fd >= 0 else {
             return nil
         }
-        state = Mutex(State(fd: fd, id: Descriptor.makeID()))
+        state = LockedState(State(fd: fd, id: Descriptor.makeID()))
     }
 
     public var isClosed: Bool {
