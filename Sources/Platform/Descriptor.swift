@@ -1,11 +1,57 @@
-public struct Descriptor: RawRepresentable, Sendable {
-    public let rawValue: Int32
+import Synchronization
 
-    public init?(rawValue: Int32) {
-        guard rawValue >= 0 else {
+public struct Descriptor: ~Copyable, Sendable {
+    private struct State {
+        var fd: Int32
+    }
+
+    private let state: Mutex<State>
+
+    /// Creates a closed descriptor.
+    public init() {
+        state = Mutex(State(fd: -1))
+    }
+
+    /// Takes ownership of `fd`.
+    public init?(owning fd: Int32) {
+        guard fd >= 0 else {
             return nil
         }
-        self.rawValue = rawValue
+        state = Mutex(State(fd: fd))
+    }
+
+    public var isClosed: Bool {
+        state.withLock { $0.fd < 0 }
+    }
+
+    @_spi(PlatformSystem)
+    public var rawValue: Int32 {
+        state.withLock { $0.fd }
+    }
+
+    public func close() throws {
+        let fd = take()
+        guard fd >= 0 else {
+            return
+        }
+        try system {
+            Platform.close(fd)
+        }
+    }
+
+    deinit {
+        let fd = take()
+        if fd >= 0 {
+            _ = Platform.close(fd)
+        }
+    }
+
+    private func take() -> Int32 {
+        state.withLock { state in
+            let fd = state.fd
+            state.fd = -1
+            return fd
+        }
     }
 
     public var flags: Int32 {

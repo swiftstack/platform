@@ -8,24 +8,24 @@ public func openSocket(
     let fd = try system {
         Platform.socket(family, type, number)
     }
-    guard let descriptor = Descriptor(rawValue: fd) else {
+    guard let descriptor = Descriptor(owning: fd) else {
         throw SystemError(number: Int(EINVAL))
     }
     return descriptor
 }
 
-public func accept(_ descriptor: Descriptor) throws -> Descriptor {
+public func accept(_ descriptor: borrowing Descriptor) throws -> Descriptor {
     let fd = try system {
         Platform.accept(descriptor.rawValue, nil, nil)
     }
-    guard let client = Descriptor(rawValue: fd) else {
+    guard let client = Descriptor(owning: fd) else {
         throw SystemError(number: Int(EINVAL))
     }
     return client
 }
 
 private func performAddressOperation<Address>(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ address: Address,
     _ operation: (Int32, UnsafePointer<sockaddr>, socklen_t) -> Int32
 ) throws {
@@ -40,44 +40,42 @@ private func performAddressOperation<Address>(
     }
 }
 
-public func bind(_ descriptor: Descriptor, to address: sockaddr_in) throws {
+public func bind(_ descriptor: borrowing Descriptor, to address: sockaddr_in) throws {
     try performAddressOperation(descriptor, address, Platform.bind)
 }
 
-public func bind(_ descriptor: Descriptor, to address: sockaddr_in6) throws {
+public func bind(_ descriptor: borrowing Descriptor, to address: sockaddr_in6) throws {
     try performAddressOperation(descriptor, address, Platform.bind)
 }
 
-public func bind(_ descriptor: Descriptor, to address: sockaddr_un) throws {
+public func bind(_ descriptor: borrowing Descriptor, to address: sockaddr_un) throws {
     try performAddressOperation(descriptor, address, Platform.bind)
 }
 
-public func connect(_ descriptor: Descriptor, to address: sockaddr_in) throws {
+public func connect(_ descriptor: borrowing Descriptor, to address: sockaddr_in) throws {
     try performAddressOperation(descriptor, address, Platform.connect)
 }
 
-public func connect(_ descriptor: Descriptor, to address: sockaddr_in6) throws {
+public func connect(_ descriptor: borrowing Descriptor, to address: sockaddr_in6) throws {
     try performAddressOperation(descriptor, address, Platform.connect)
 }
 
-public func connect(_ descriptor: Descriptor, to address: sockaddr_un) throws {
+public func connect(_ descriptor: borrowing Descriptor, to address: sockaddr_un) throws {
     try performAddressOperation(descriptor, address, Platform.connect)
 }
 
-public func listen(_ descriptor: Descriptor, backlog: Int32) throws {
+public func listen(_ descriptor: borrowing Descriptor, backlog: Int32) throws {
     try system {
         Platform.listen(descriptor.rawValue, backlog)
     }
 }
 
-public func close(_ descriptor: Descriptor) throws {
-    try system {
-        Platform.close(descriptor.rawValue)
-    }
+public func close(_ descriptor: borrowing Descriptor) throws {
+    try descriptor.close()
 }
 
 public func getSocketOption(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ option: Int32
 ) throws -> Int32 {
     var value: Int32 = 0
@@ -94,7 +92,7 @@ public func getSocketOption(
 }
 
 public func setSocketOption(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ option: Int32,
     _ value: Int32
 ) throws {
@@ -109,12 +107,12 @@ public func setSocketOption(
     }
 }
 
-public func socketError(_ descriptor: Descriptor) throws -> Int32 {
+public func socketError(_ descriptor: borrowing Descriptor) throws -> Int32 {
     return try getSocketOption(descriptor, SO_ERROR)
 }
 
 private func readSocketAddress(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ operation: (
         Int32,
         UnsafeMutablePointer<sockaddr>?,
@@ -134,20 +132,20 @@ private func readSocketAddress(
 }
 
 public func localSocketAddress(
-    _ descriptor: Descriptor
+    _ descriptor: borrowing Descriptor
 ) throws -> sockaddr_storage {
     try readSocketAddress(descriptor, Platform.getsockname)
 }
 
 public func peerSocketAddress(
-    _ descriptor: Descriptor
+    _ descriptor: borrowing Descriptor
 ) throws -> sockaddr_storage {
     try readSocketAddress(descriptor, Platform.getpeername)
 }
 
 // MARK: - File descriptor
 
-public func fileStatus(_ descriptor: Descriptor) throws -> stat {
+public func fileStatus(_ descriptor: borrowing Descriptor) throws -> stat {
     var status = stat()
     try system {
         Platform.fstat(descriptor.rawValue, &status)
@@ -156,7 +154,7 @@ public func fileStatus(_ descriptor: Descriptor) throws -> stat {
 }
 
 public func setFilePermissions(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ mode: mode_t
 ) throws {
     try system {
@@ -165,16 +163,17 @@ public func setFilePermissions(
 }
 
 public func fileSeek(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     offset: Int64,
     origin: Int32
 ) throws -> Int64 {
-    return try system {
-        Platform.lseek(descriptor.rawValue, offset, origin)
+    let result = try system {
+        Platform.lseek(descriptor.rawValue, off_t(offset), origin)
     }
+    return Int64(result)
 }
 
-public func fileSync(_ descriptor: Descriptor) throws {
+public func fileSync(_ descriptor: borrowing Descriptor) throws {
     try system {
         Platform.fsync(descriptor.rawValue)
     }

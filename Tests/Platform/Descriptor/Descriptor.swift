@@ -4,7 +4,6 @@ import Platform
 @Test("Descriptor.flags & status")
 func descriptorOptions() throws {
     let descriptor = try Platform.open("/dev/null", flags: O_RDONLY)
-    defer { _ = Platform.close(descriptor.rawValue) }
 
     #expect(descriptor.flags & FD_CLOEXEC == 0)
     descriptor.flags |= FD_CLOEXEC
@@ -13,4 +12,8 @@ func descriptorOptions() throws {
     let status = descriptor.status
     descriptor.status = status
     #expect(descriptor.status == status)
+
+    try descriptor.close()
+    let isClosed = descriptor.isClosed
+    #expect(isClosed)
 }

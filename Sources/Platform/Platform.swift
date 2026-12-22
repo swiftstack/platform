@@ -18,14 +18,14 @@ public func open(
             #endif
         }
     }
-    guard let descriptor = Descriptor(rawValue: descriptor) else {
+    guard let descriptor = Descriptor(owning: descriptor) else {
         throw SystemError(number: Int(EINVAL))
     }
     return descriptor
 }
 
 public func read(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: inout MutableSpan<UInt8>
 ) throws -> Int {
     try buffer.withMutableRawPointer { pointer, count in
@@ -37,7 +37,7 @@ public func read(
 }
 
 public func write(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>
 ) throws -> Int {
     try bytes.withRawPointer { pointer, count in
@@ -49,7 +49,7 @@ public func write(
 }
 
 public func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     flags: Int32 = 0
 ) throws -> Int {
@@ -62,7 +62,7 @@ public func send(
 }
 
 public func receive(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: inout MutableSpan<UInt8>,
     flags: Int32 = 0
 ) throws -> Int {
@@ -79,7 +79,7 @@ public func receive(
 }
 
 public func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     to address: sockaddr_in,
     flags: Int32 = 0
@@ -93,7 +93,7 @@ public func send(
 }
 
 public func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     to address: sockaddr_in6,
     flags: Int32 = 0
@@ -107,7 +107,7 @@ public func send(
 }
 
 public func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     to address: sockaddr_un,
     flags: Int32 = 0
@@ -121,7 +121,7 @@ public func send(
 }
 
 public func receive(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: inout MutableSpan<UInt8>,
     from storage: inout sockaddr_storage,
     flags: Int32 = 0
@@ -143,7 +143,7 @@ public func receive(
 @inline(always)
 @discardableResult
 private func read(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ buffer: UnsafeMutableRawPointer?,
     _ count: Int
 ) throws -> Int {
@@ -155,7 +155,7 @@ private func read(
 @inline(always)
 @discardableResult
 private func write(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: UnsafeRawPointer?,
     _ count: Int
 ) throws -> Int {
@@ -165,7 +165,7 @@ private func write(
 }
 
 private func send<T>(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     to address: T,
     length: socklen_t,
@@ -184,7 +184,7 @@ private func send<T>(
 }
 
 private func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: Span<UInt8>,
     to address: UnsafePointer<sockaddr>,
     length: socklen_t,
@@ -205,7 +205,7 @@ private func send(
 }
 
 private func receive(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: inout MutableSpan<UInt8>,
     from address: UnsafeMutablePointer<sockaddr>,
     length: inout socklen_t,
@@ -228,7 +228,7 @@ private func receive(
 @inline(always)
 @discardableResult
 private func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: UnsafeRawPointer?,
     _ count: Int,
     flags: Int32 = 0
@@ -241,7 +241,7 @@ private func send(
 @inline(always)
 @discardableResult
 private func receive(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: UnsafeMutableRawPointer?,
     count: Int,
     flags: Int32 = 0
@@ -254,7 +254,7 @@ private func receive(
 @inline(always)
 @discardableResult
 private func send(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     _ bytes: UnsafeRawPointer?,
     count: Int,
     to address: UnsafePointer<sockaddr>,
@@ -275,7 +275,7 @@ private func send(
 @inline(always)
 @discardableResult
 private func receive(
-    _ descriptor: Descriptor,
+    _ descriptor: borrowing Descriptor,
     to buffer: UnsafeMutableRawPointer?,
     count: Int,
     from address: UnsafeMutablePointer<sockaddr>,
