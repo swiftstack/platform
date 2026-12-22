@@ -3,13 +3,23 @@ import Synchronization
 public struct Descriptor: ~Copyable, Sendable {
     private struct State {
         var fd: Int32
+        var id: UInt64
     }
 
+    private static let nextID = Mutex<UInt64>(1)
     private let state: Mutex<State>
+
+    private static func makeID() -> UInt64 {
+        nextID.withLock { next in
+            let id = next
+            next &+= 1
+            return id
+        }
+    }
 
     /// Creates a closed descriptor.
     public init() {
-        state = Mutex(State(fd: -1))
+        state = Mutex(State(fd: -1, id: Descriptor.makeID()))
     }
 
     /// Takes ownership of `fd`.
@@ -17,7 +27,7 @@ public struct Descriptor: ~Copyable, Sendable {
         guard fd >= 0 else {
             return nil
         }
-        state = Mutex(State(fd: fd))
+        state = Mutex(State(fd: fd, id: Descriptor.makeID()))
     }
 
     public var isClosed: Bool {
@@ -85,6 +95,33 @@ public struct Descriptor: ~Copyable, Sendable {
             #else
             _ = fcntl(rawValue, F_SETFL, newValue)
             #endif
+        }
+    }
+}
+
+@_spi(PlatformSystem)
+extension Descriptor {
+    public struct Handle: Sendable, Hashable {
+        let fd: Int32
+        public let token: UInt64
+
+        init(fd: Int32, token: UInt64) {
+            self.fd = fd
+            self.token = token
+        }
+
+        public static func == (lhs: Handle, rhs: Handle) -> Bool {
+            return lhs.token == rhs.token
+        }
+
+        public func hash(into hasher: inout Hasher) {
+            hasher.combine(token)
+        }
+    }
+
+    public var handle: Handle {
+        state.withLock { state in
+            Handle(fd: state.fd, token: state.id)
         }
     }
 }

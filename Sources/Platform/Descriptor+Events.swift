@@ -32,13 +32,16 @@ public func epollWait(
 public func epollControl(
     _ descriptor: borrowing Descriptor,
     operation: Int32,
-    target: Int32,
-    event: inout epoll_event
+    target: Descriptor.Handle,
+    mask: UInt32
 ) -> Int32 {
+    var event = epoll_event(
+        events: mask,
+        data: epoll_data_t(u64: target.token))
     return Platform.epoll_ctl(
         descriptor.rawValue,
         operation,
-        target,
+        target.fd,
         &event)
 }
 #endif
@@ -87,8 +90,17 @@ public func keventWait(
 @_spi(PlatformSystem)
 public func keventSubmit(
     _ descriptor: borrowing Descriptor,
-    change: inout kevent
+    target: Descriptor.Handle,
+    filter: Int16,
+    flags: UInt16
 ) -> Int32 {
+    var change = kevent(
+        ident: UInt(target.fd),
+        filter: filter,
+        flags: flags,
+        fflags: 0,
+        data: 0,
+        udata: UnsafeMutableRawPointer(bitPattern: UInt(target.token)))
     var timeout = timespec(tv_sec: 0, tv_nsec: 0)
     return kevent(
         descriptor.rawValue,
